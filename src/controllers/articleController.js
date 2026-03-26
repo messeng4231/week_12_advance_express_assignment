@@ -1,0 +1,123 @@
+const Joi = require('joi')
+
+const ArticleModel = require('../models/articleModel')
+
+const postArticle = async (req, res, next) => {
+
+    try {
+        const newArticle = new ArticleModel({
+            title: req.body.title,
+            content: req.body.content,
+            author: req.user._Id,
+        })
+        await newArticle.save();
+
+        return res.status(200).json({
+            message: 'article created',
+            data: newArticle
+        })
+    } catch (error) {
+        console.error(error)
+        next(error)
+    }
+};
+
+
+const getAllArticle = async (req, res, next) => {
+    const {limit = 10, page = 1} = req.query
+
+    const skip = (page - 1) * limit;
+
+    try {
+        const articles = await ArticleModel.find({})
+        .sort({createdAt: -1})
+        .limit(limit)
+        .skip(skip);
+
+        return res.status(200).json({
+            message: 'Article fetched',
+            data: articles
+        })
+    } catch (error) {
+        console.error(error)
+        next(error)
+    }
+
+}
+
+const getArticleById = async (req, res, next) => {
+    try {
+        const article = await ArticleModel.findById(req.params.id)
+
+        if(!article) {
+            return res.status(404).json({
+                message: `Article with ${req.params.id} not found`
+            })
+        }
+
+        return res.status(200).json({
+            message: 'article fetched',
+            data: article
+        })
+        
+    } catch (error) {
+        console.error(error)
+        next(error)
+    }
+
+}
+
+const updateArticleById = async (req, res, next) => {
+
+    try {
+
+         const updatedArticle = await ArticleModel.findByIdAndUpdate(
+            req.params.id, 
+            {...value},
+             {new: true, runValidators: true},
+        );
+
+        if(!updatedArticle) {
+            return res.status(404).json({
+                message: 'article not found',
+            })
+        }
+
+        return res.status(200).json({
+                message: 'article updated',
+                data: updatedArticle
+        })
+
+    } catch (error) {
+        console.error(error)
+        next(error)
+    }
+
+}
+
+const deleteArticleById = async (req, res, next) => {
+    try {
+
+        const article = await ArticleModel.findByIdAndDelete(req.params.id)
+
+        if(!article){
+            return res.status(404).json({
+                message: 'Article not found'
+            })
+        }
+
+        res.status(200).json('article deleted')
+        
+    } catch (error) {
+        next(error)
+    }
+
+};
+
+module.exports = {
+    postArticle,
+    getAllArticle,
+    getArticleById,
+    updateArticleById,
+    deleteArticleById
+}
